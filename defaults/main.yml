@@ -5,11 +5,15 @@ deb_package_dest: "/tmp/zabbix.deb"
 service_name: "zabbix_proxy"
 
 zabbix_proxy_server: "10.0.0.1"
-zabbix_proxy_server_port: "10051"
+zabbix_proxy_server_port: 10051
+zabbix_proxy_mode: 0
+
+zabbix_proxy_hostname: system.hostname
 
 db_name: "zabbix_proxy"
 db_user: "zabbix"
 db_password: "zabbix"
+db_port: 5432
 
 packages_list:
   - zabbix-proxy-pgsql

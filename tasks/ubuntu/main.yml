@@ -1,6 +1,6 @@
 - name: Download package
   get_url:
-    url: "https://repo.zabbix.com/zabbix/{{ deb_package_dest }}/ubuntu/pool/main/z/zabbix-release/{{ deb_package_dest }}"
+    url: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/ubuntu/pool/main/z/zabbix-release/{{ zabbix_package_name }}"
     dest: "{{ deb_package_dest }}"
 
 - name: Install packages for "{{ service_name }}"
@@ -19,6 +19,19 @@
     install_recommends: no
     name: "{{ packages_list }}"
 
+- name: Set DB for Zabbix Proxy
+  shell: |
+    sudo -u postgres psql -c "CREATE DATABASE {{ db_name }};"
+    sudo -u postgres psql -c "CREATE USER {{ db_user }} WITH PASSWORD '{{ db_password }}';"
+    sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE {{ db_name }} TO {{ db_user }};"
+  ignore_errors: true
+
+- name: Import initial schema and data on {{ service_name }}
+  shell: |
+    cat /usr/share/zabbix-sql-scripts/postgresql/proxy.sql | sudo -u zabbix psql zabbix_proxy
+  args:
+    executable: /bin/bash
+
 - name: Configure "{{ service_name }}"
   ansible.builtin.template:
     src: zabbix_proxy.conf.j2
@@ -32,17 +45,3 @@
     name: zabbix-proxy
     state: started
     enabled: true
-
-- name: Set DB for Zabbix Proxy
-  shell: |
-    sudo -u postgres psql -c "CREATE DATABASE {{ db_name }};"
-    sudo -u postgres psql -c "CREATE USER {{ db_user }} WITH PASSWORD '{{ db_password }}';"
-    sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE {{ db_name }} TO {{ db_user }};"
-  when: db_exists.rc != 0 and user_exists.rc != 0
-  ignore_errors: true
-
-- name: Import initial schema and data on "{{ service_name }}"
-  command: |
-    zcat /usr/share/doc/zabbix-proxy-pgsql/schema.sql.gz | psql -U {{ db_user }} -d {{ db_name }}
-  environment:
-    PGPASSWORD: "{{ db_password }}"

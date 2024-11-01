@@ -160,7 +160,7 @@ SocketDir=/var/run/zabbix
 #
 # Mandatory: no
 # Default:
-DBHost={{ zabbix_proxy_database_hostname }}
+DBHost={{ db_name }}
 
 ### Option: DBName
 #	Database name.
@@ -186,7 +186,7 @@ DBName={{ db_name }}
 # Default:
 # DBUser=
 
-DBUser={{ zabbix_proxy_database_user }}
+DBUser={{ db_user }}
 
 ### Option: DBPassword
 #	Database password. Ignored for SQLite.
@@ -194,7 +194,7 @@ DBUser={{ zabbix_proxy_database_user }}
 #
 # Mandatory: no
 # Default:
-DBPassword={{ zabbix_proxy_database_password }}
+DBPassword={{ db_password }}
 
 ### Option: DBSocket
 #	Path to MySQL socket.
@@ -208,7 +208,7 @@ DBPassword={{ zabbix_proxy_database_password }}
 #
 # Mandatory: no
 # Default:
-DBPort={{ zabbix_proxy_database_port }}
+DBPort={{ db_port }}
 
 ######### PROXY SPECIFIC PARAMETERS #############
 
