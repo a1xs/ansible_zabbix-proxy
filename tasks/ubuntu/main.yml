@@ -1,0 +1,48 @@
+- name: Download package
+  get_url:
+    url: "https://repo.zabbix.com/zabbix/{{ deb_package_dest }}/ubuntu/pool/main/z/zabbix-release/{{ deb_package_dest }}"
+    dest: "{{ deb_package_dest }}"
+
+- name: Install packages for "{{ service_name }}"
+  become: true
+  apt:
+    deb: "{{ deb_package_dest }}"
+
+- name: Run the equivalent of "apt-get update" as a separate step
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Install packages
+  apt:
+    state: present
+    update_cache: yes
+    install_recommends: no
+    name: "{{ packages_list }}"
+
+- name: Configure "{{ service_name }}"
+  ansible.builtin.template:
+    src: zabbix_proxy.conf.j2
+    dest: /etc/zabbix/zabbix_proxy.conf
+    mode: "0640"
+  notify:
+    - Restart Zabbix Proxy
+
+- name: Start and enable "{{ service_name }}"
+  ansible.builtin.service:
+    name: zabbix-proxy
+    state: started
+    enabled: true
+
+- name: Set DB for Zabbix Proxy
+  shell: |
+    sudo -u postgres psql -c "CREATE DATABASE {{ db_name }};"
+    sudo -u postgres psql -c "CREATE USER {{ db_user }} WITH PASSWORD '{{ db_password }}';"
+    sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE {{ db_name }} TO {{ db_user }};"
+  when: db_exists.rc != 0 and user_exists.rc != 0
+  ignore_errors: true
+
+- name: Import initial schema and data on "{{ service_name }}"
+  command: |
+    zcat /usr/share/doc/zabbix-proxy-pgsql/schema.sql.gz | psql -U {{ db_user }} -d {{ db_name }}
+  environment:
+    PGPASSWORD: "{{ db_password }}"
