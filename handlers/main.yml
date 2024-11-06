@@ -1,5 +1,13 @@
 ---
 
+- name: Restart Postgres
+  ansible.builtin.systemd:
+    state: restarted
+    enabled: true
+    masked: false
+    daemon_reload: true
+    name: postgresql.service
+
 - name: Restart Zabbix Proxy
   ansible.builtin.systemd:
     state: restarted

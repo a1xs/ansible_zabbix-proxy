@@ -4,12 +4,17 @@ zabbix_package_name: "zabbix-release_latest+ubuntu22.04_all.deb"
 deb_package_dest: "/tmp/zabbix.deb"
 service_name: "zabbix_proxy"
 
-zabbix_proxy_server: "10.0.0.1"
-zabbix_proxy_server_port: 10051
+zabbix_server: "192.168.3.75"
+zabbix_server_port: 10051
+
+zabbix_proxy_server: "192.168.3.6"
+
 zabbix_proxy_mode: 0
 
 zabbix_proxy_hostname: system.hostname
 
+
+db_host: "127.0.0.1"
 db_name: "zabbix_proxy"
 db_user: "zabbix"
 db_password: "zabbix"
