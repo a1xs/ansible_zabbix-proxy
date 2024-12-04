@@ -1,17 +1,8 @@
----
-
-- name: Restart Postgres
-  ansible.builtin.systemd:
-    state: restarted
-    enabled: true
-    masked: false
-    daemon_reload: true
-    name: postgresql.service
-
-- name: Restart Zabbix Proxy
-  ansible.builtin.systemd:
-    state: restarted
-    enabled: true
-    masked: false
-    daemon_reload: true
-    name: zabbix-proxy.service
+- name: Import init db
+  become: true
+  become_user: zabbix
+  community.postgresql.postgresql_script:
+    db: '{{ db_name }}'
+    login_user: '{{ db_user }}'
+    login_password: '{{ db_password }}'
+    path: /usr/share/zabbix-sql-scripts/postgresql/proxy.sql

@@ -1,0 +1,67 @@
+- name: Install main zabbix apt repo
+  ansible.builtin.deb822_repository:
+    name: zabbix
+    types: deb
+    uris: https://repo.zabbix.com/zabbix/{{ zabbix_proxy_version }}/debian
+    suites: '{{ ansible_distribution_release }}'
+    components: main
+    architectures: amd64
+    signed_by: https://repo.zabbix.com/zabbix-official-repo-apr2024.gpg
+    state: present
+
+- name: Install zabbix tools apt repo
+  ansible.builtin.deb822_repository:
+    name: zabbix-tools
+    types: deb
+    uris: https://repo.zabbix.com/zabbix-tools/debian-ubuntu
+    suites: '{{ ansible_distribution_release }}'
+    components: main
+    architectures: all
+    signed_by: https://repo.zabbix.com/zabbix-official-repo-apr2024.gpg
+    state: present
+
+- name: Update apt
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install zabbix-proxy
+  ansible.builtin.apt:
+    package:
+      - zabbix-proxy-pgsql
+      - zabbix-sql-scripts
+    state: present
+
+- name: Create zabbix user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: zabbix
+    password: '{{ zabbix_proxy_db_pass }}'
+    state: present
+
+- name: Create zabbix DB
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: zabbix_proxy
+    owner: zabbix
+    state: present
+  notify: Import init db
+
+- name: Ensure db is fully ready
+  ansible.builtin.meta: flush_handlers
+
+- name: Import zabbix config
+  ansible.builtin.template:
+    src: zabbix_proxy.conf.j2
+    dest: /etc/zabbix/zabbix_proxy.conf
+    owner: root
+    group: root
+    mode: '0600'
+    force: true
+
+- name: Start and enable zabbix_proxy
+  ansible.builtin.service:
+    name: zabbix-proxy
+    state: started
+    enabled: true

@@ -1,5 +1,5 @@
 # This is a configuration file for Zabbix proxy daemon
-# To get more information about Zabbix, visit http://www.zabbix.com
+# To get more information about Zabbix, visit https://www.zabbix.com
 
 ############ GENERAL PARAMETERS #################
 
@@ -14,7 +14,9 @@
 
 ### Option: Server
 #	If ProxyMode is set to active mode:
-#		IP address or DNS name of Zabbix server to get configuration data from and send data to.
+#		IP address or DNS name (address:port) or cluster (address:port;address2:port) of Zabbix server to get configuration data from and send data to.
+#		If port is not specified, default port is used.
+#		Cluster nodes need to be separated by semicolon.
 #	If ProxyMode is set to passive mode:
 #		List of comma delimited IP addresses, optionally in CIDR notation, or DNS names of Zabbix server.
 #		Incoming connections will be accepted only from the addresses listed here.
@@ -25,20 +27,9 @@
 #
 # Mandatory: yes
 # Default:
-Server=127.0.0.1
+# Server=
 
-#Server={{ zabbix_server }}:{{ zabbix_server_port }}
-
-### Option: ServerPort
-#	Port of Zabbix trapper on Zabbix server.
-#	For a proxy in the passive mode this parameter will be ignored.
-#
-# Mandatory: no
-# Range: 1024-32767
-# Default:
-# ServerPort=10051
-
-# ServerPort={{ zabbix_server_port }}
+Server={{ zabbix_server }}
 
 ### Option: Hostname
 #	Unique, case sensitive Proxy name. Make sure the Proxy name is known to the server!
@@ -47,8 +38,6 @@ Server=127.0.0.1
 # Mandatory: no
 # Default:
 # Hostname=
-
-Hostname={{ zabbix_proxy_hostname }}
 
 ### Option: HostnameItem
 #	Item used for generating Hostname if it is undefined.
@@ -90,7 +79,7 @@ Hostname={{ zabbix_proxy_hostname }}
 # Default:
 # LogFile=
 
-LogFile=/var/log/zabbix-proxy/zabbix_proxy.log
+LogFile=/tmp/zabbix_proxy.log
 
 ### Option: LogFileSize
 #	Maximum size of log file in MB.
@@ -138,11 +127,12 @@ LogFile=/var/log/zabbix-proxy/zabbix_proxy.log
 #
 # Mandatory: no
 # Default:
-# PidFile=/tmp/zabbix_proxy.pid
+#PidFile=/tmp/zabbix_proxy.pid
 PidFile=/run/zabbix/zabbix_proxy.pid
 
 ### Option: SocketDir
 #	IPC socket directory.
+#		Directory to store IPC sockets used by internal Zabbix services.
 #		Directory to store IPC sockets used by internal Zabbix services.
 #
 # Mandatory: no
@@ -156,8 +146,7 @@ PidFile=/run/zabbix/zabbix_proxy.pid
 #
 # Mandatory: no
 # Default:
-# DBHost=localhost
-DBHost={{ db_host }}
+# DBHost={{ db_host }}
 
 ### Option: DBName
 #	Database name.
@@ -166,7 +155,7 @@ DBHost={{ db_host }}
 #
 # Mandatory: yes
 # Default:
-# DBName=zabbix_proxy
+# DBName=
 
 DBName={{ db_name }}
 
@@ -181,7 +170,7 @@ DBName={{ db_name }}
 #	Database user. Ignored for SQLite.
 #
 # Default:
-# DBUser=zabbix
+# DBUser=
 
 DBUser={{ db_user }}
 
@@ -211,6 +200,15 @@ DBPassword={{ db_password }}
 
 DBPort={{ db_port }}
 
+### Option: AllowUnsupportedDBVersions
+#	Allow proxy to work with unsupported database versions.
+#       0 - do not allow
+#       1 - allow
+#
+# Mandatory: no
+# Default:
+# AllowUnsupportedDBVersions=0
+
 ######### PROXY SPECIFIC PARAMETERS #############
 
 ### Option: ProxyLocalBuffer
@@ -231,25 +229,62 @@ DBPort={{ db_port }}
 # Default:
 # ProxyOfflineBuffer=1
 
-### Option: HeartbeatFrequency
-#	Frequency of heartbeat messages in seconds.
-#	Used for monitoring availability of Proxy on server side.
-#	0 - heartbeat messages disabled.
-#	For a proxy in the passive mode this parameter will be ignored.
+### Option: ProxyBufferMode
+#	Specifies history, discovery and auto registration data storage mechanism:
+#		disk	- data are stored in database and uploaded from database
+#		memory	- data are stored in memory and uploaded from memory.
+#                         If buffer runs out of memory the old data will be discarded.
+#                         On shutdown the buffer is discarded.
+#		hybrid	- the proxy buffer normally works like in memory mode until it runs out of memory or
+#			  the oldest record exceeds the configured age. If that happens the buffer is flushed
+#			  to database and it works like in disk mode until all data have been uploaded and
+#			  it starts working with memory again. On shutdown the memory buffer is flushed
+#                         to database.
 #
 # Mandatory: no
-# Range: 0-3600
+# Values: disk, memory, hybrid
 # Default:
-# HeartbeatFrequency=60
+# ProxyBufferMode=disk
 
-### Option: ConfigFrequency
+ProxyBufferMode=hybrid
+
+### Option: ProxyMemoryBufferSize
+#	Size of shared memory cache for collected history, discovery and auto registration data, in bytes.
+#	If enabled (not zero) proxy will keep history discovery and auto registration data in memory unless
+#	cache is full or stored records are older than defined ProxyMemoryBufferAge.
+#	This parameter cannot be used together with ProxyLocalBuffer parameter.
+#
+# Mandatory: no
+# Range: 0,128K-2G
+# Default:
+# ProxyMemoryBufferSize=0
+
+ProxyMemoryBufferSize=16M
+
+### Option: ProxyMemoryBufferAge
+#	Maximum age of data in proxy memory buffer, in seconds.
+#	When enabled (not zero) and records in proxy memory buffer are older, then it forces proxy buffer
+#	to switch to database mode until all records are uploaded to server.
+#	This parameter must be less or equal to ProxyOfflineBuffer parameter (note different units).
+#
+# Mandatory: no
+# Range: 0,600-864000
+# Default:
+# ProxyMemoryBufferAge=0
+
+### Option: ConfigFrequency - Deprecated, use ProxyConfigFrequency
+#	How often proxy retrieves configuration data from Zabbix Server in seconds.
+#	For a proxy in the passive mode this parameter will be ignored.
+# Mandatory: no
+
+### Option: ProxyConfigFrequency
 #	How often proxy retrieves configuration data from Zabbix Server in seconds.
 #	For a proxy in the passive mode this parameter will be ignored.
 #
 # Mandatory: no
 # Range: 1-3600*24*7
 # Default:
-# ConfigFrequency=3600
+# ProxyConfigFrequency=10
 
 ### Option: DataSenderFrequency
 #	Proxy will send collected data to the Server every N seconds.
@@ -270,6 +305,38 @@ DBPort={{ db_port }}
 # Default:
 # StartPollers=5
 
+### Option: StartAgentPollers
+#	Number of pre-forked instances of asynchronous Zabbix agent pollers. Also see MaxConcurrentChecksPerPoller.
+#
+# Mandatory: no
+# Range: 0-1000
+# Default:
+# StartAgentPollers=1
+
+### Option: StartHTTPAgentPollers
+#	Number of pre-forked instances of asynchronous HTTP agent pollers. Also see MaxConcurrentChecksPerPoller.
+#
+# Mandatory: no
+# Range: 0-1000
+# Default:
+# StartHTTPAgentPollers=1
+
+### Option: StartSNMPPollers
+#	Number of pre-forked instances of asynchronous SNMP pollers. Also see MaxConcurrentChecksPerPoller.
+#
+# Mandatory: no
+# Range: 0-1000
+# Default:
+# StartSNMPPollers=1
+
+### Option: MaxConcurrentChecksPerPoller
+#	Maximum number of asynchronous checks that can be executed at once by each HTTP agent poller or agent poller.
+#
+# Mandatory: no
+# Range: 1-1000
+# Default:
+# MaxConcurrentChecksPerPoller=1000
+
 ### Option: StartIPMIPollers
 #	Number of pre-forked instances of IPMI pollers.
 #		The IPMI manager process is automatically started when at least one IPMI poller is started.
@@ -280,8 +347,7 @@ DBPort={{ db_port }}
 # StartIPMIPollers=0
 
 ### Option: StartPreprocessors
-#	Number of pre-forked instances of preprocessing workers.
-#		The preprocessing manager process is automatically started when preprocessor worker is started.
+#	Number of pre-started instances of preprocessing workers.
 #
 # Mandatory: no
 # Range: 1-1000
@@ -316,12 +382,12 @@ DBPort={{ db_port }}
 # StartPingers=1
 
 ### Option: StartDiscoverers
-#	Number of pre-forked instances of discoverers.
+#	Number of pre-started instances of discovery workers.
 #
 # Mandatory: no
-# Range: 0-250
+# Range: 0-1000
 # Default:
-# StartDiscoverers=1
+# StartDiscoverers=5
 
 ### Option: StartHTTPPollers
 #	Number of pre-forked instances of HTTP pollers.
@@ -472,7 +538,7 @@ DBPort={{ db_port }}
 # HistoryIndexCacheSize=4M
 
 ### Option: Timeout
-#	Specifies how long we wait for agent, SNMP device or external check (in seconds).
+#	Specifies timeout for communications (in seconds).
 #
 # Mandatory: no
 # Range: 1-30
@@ -513,6 +579,14 @@ Timeout=4
 # Default:
 # UnreachableDelay=15
 
+## Option: StartODBCPollers
+#	Number of pre-forked ODBC poller instances.
+#
+# Mandatory: no
+# Range: 0-1000
+# Default:
+# StartODBCPollers=1
+
 ### Option: ExternalScripts
 #	Full path to location of external scripts.
 #	Default depends on compilation options.
@@ -529,7 +603,6 @@ Timeout=4
 # Mandatory: no
 # Default:
 # FpingLocation=/usr/sbin/fping
-FpingLocation=/usr/bin/fping
 
 ### Option: Fping6Location
 #	Location of fping6.
@@ -539,7 +612,6 @@ FpingLocation=/usr/bin/fping
 # Mandatory: no
 # Default:
 # Fping6Location=/usr/sbin/fping6
-Fping6Location=/usr/bin/fping6
 
 ### Option: SSHKeyLocation
 #	Location of public and private keys for SSH checks and actions.
@@ -588,19 +660,19 @@ LogSlowQueries=3000
 
 ### Option: Include
 #	You may include individual files or all files in a directory in the configuration file.
-#	Installing Zabbix will create include directory in /etc/zabbix, unless modified during the compile time.
+#	Installing Zabbix will create include directory in /usr/local/etc, unless modified during the compile time.
 #
 # Mandatory: no
 # Default:
 # Include=
 
-# Include=/etc/zabbix/zabbix_proxy.general.conf
-# Include=/etc/zabbix/zabbix_proxy.conf.d/
-Include=/etc/zabbix/zabbix_proxy.conf.d/*.conf
+# Include=/usr/local/etc/zabbix_proxy.general.conf
+# Include=/usr/local/etc/zabbix_proxy.conf.d/
+# Include=/usr/local/etc/zabbix_proxy.conf.d/*.conf
 
 ### Option: SSLCertLocation
 #	Location of SSL client certificates.
-#	This parameter is used only in web monitoring.
+#	This parameter is used in web monitoring and for communication with Vault.
 #	Default depends on compilation options.
 #	To see the default path run command "zabbix_proxy --help".
 #
@@ -610,7 +682,7 @@ Include=/etc/zabbix/zabbix_proxy.conf.d/*.conf
 
 ### Option: SSLKeyLocation
 #	Location of private keys for SSL client certificates.
-#	This parameter is used only in web monitoring.
+#	This parameter is used in web monitoring and for communication with Vault.
 #	Default depends on compilation options.
 #	To see the default path run command "zabbix_proxy --help".
 #
@@ -621,7 +693,7 @@ Include=/etc/zabbix/zabbix_proxy.conf.d/*.conf
 ### Option: SSLCALocation
 #	Location of certificate authority (CA) files for SSL server certificate verification.
 #	If not set, system-wide directory will be used.
-#	This parameter is used only in web monitoring.
+#	This parameter is used in web monitoring, HTTP agent items and for communication with Vault.
 #
 # Mandatory: no
 # Default:
@@ -869,6 +941,77 @@ StatsAllowedIP=127.0.0.1
 # Default:
 # DBTLSCipher13=
 
+### Option: Vault
+#	Specifies vault:
+#		HashiCorp - HashiCorp KV Secrets Engine - Version 2
+#		CyberArk  - CyberArk Central Credential Provider
+#
+# Mandatory: no
+# Default:
+# Vault=HashiCorp
+
+### Option: VaultToken
+#	Vault authentication token that should have been generated exclusively for Zabbix proxy with read only permission to path
+#	specified in optional VaultDBPath configuration parameter.
+#	It is an error if VaultToken and VAULT_TOKEN environment variable are defined at the same time.
+#
+# Mandatory: no
+#	(yes, if Vault is explicitly set to HashiCorp)
+# Default:
+# VaultToken=
+
+### Option: VaultURL
+#	Vault server HTTP[S] URL. System-wide CA certificates directory will be used if SSLCALocation is not specified.
+#
+# Mandatory: no
+# Default:
+# VaultURL=https://127.0.0.1:8200
+
+### Option: VaultPrefix
+#	Custom prefix for Vault path or query depending on the Vault.
+#	Most suitable defaults will be used if not specified.
+#	Note that 'data' is automatically appended after mountpoint for HashiCorp if VaultPrefix is not specified.
+#	Example prefix for HashiCorp:
+#		/v1/secret/data/zabbix/
+#	Example prefix for CyberArk:
+#		/AIMWebService/api/Accounts?
+# Mandatory: no
+# Default:
+# VaultPrefix=
+
+### Option: VaultDBPath
+#	Vault path or query depending on the Vault from where credentials for database will be retrieved by keys.
+#	Keys used for HashiCorp are 'password' and 'username'.
+#		Example path with VaultPrefix=/v1/secret/data/zabbix/:
+#			database
+#		Example path without VaultPrefix:
+#			secret/zabbix/database
+#	Keys used for CyberArk are 'Content' and 'UserName'.
+#		Example query:
+#			AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_proxy_database
+#	This option can only be used if DBUser and DBPassword are not specified.
+#
+# Mandatory: no
+# Default:
+# VaultDBPath=
+
+### Option: VaultTLSCertFile
+#	Name of the SSL certificate file used for client authentication. The certificate file must be in PEM1 format.
+#	If the certificate file contains also the private key, leave the SSL key file field empty. The directory
+#	containing this file is specified by configuration parameter SSLCertLocation.
+#
+# Mandatory: no
+# Default:
+# VaultTLSCertFile=
+
+### Option: VaultTLSKeyFile
+#	Name of the SSL private key file used for client authentication. The private key file must be in PEM1 format.
+#	The directory containing this file is specified by configuration parameter SSLKeyLocation.
+#
+# Mandatory: no
+# Default:
+# VaultTLSKeyFile=
+
 ####### For advanced users - TCP-related fine-tuning parameters #######
 
 ## Option: ListenBacklog
@@ -879,3 +1022,20 @@ StatsAllowedIP=127.0.0.1
 # Range: 0 - INT_MAX (depends on system, too large values may be silently truncated to implementation-specified maximum)
 # Default: SOMAXCONN (hard-coded constant, depends on system)
 # ListenBacklog=
+
+####### Browser monitoring #######
+
+### Option: WebDriverURL
+#	WebDriver interface HTTP[S] URL. For example http://localhost:4444 used with Selenium WebDriver standalone server.
+#
+# Mandatory: no
+# Default:
+# WebDriverURL=
+
+### Option: StartBrowserPollers
+#	Number of pre-forked instances of browser item pollers.
+#
+# Mandatory: no
+# Range: 0-1000
+# Default:
+# StartBrowserPollers=1
