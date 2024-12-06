@@ -1,10 +1,10 @@
+---
+#
 zabbix_proxy_version: 7.0
-
-#zabbix_proxy_server: dummy.server.lan
-zabbix_server: 192.168.3.75
-
+zabbix_server: 192.168.1.1
 service_name: "zabbix-proxy"
 
+# DB
 db_host: "localhost"
 db_name: "zabbix_proxy"
 db_user: "zabbix"
